@@ -1,0 +1,99 @@
+text,label
+"Tomato leaves have dark concentric rings and are turning yellow after rain.",Crop Disease
+"Wheat stems show orange pustules and the infection is spreading across the field.",Crop Disease
+"Bean seedlings developed fuzzy gray growth on leaves kept wet overnight.",Crop Disease
+"The potato foliage has water soaked lesions that turned brown during cool weather.",Crop Disease
+"Mango fruits show small black sunken spots near the stem.",Crop Disease
+"Powdery white patches are visible on the squash leaves and new growth.",Crop Disease
+"Rice plants have diamond shaped lesions with gray centers on their leaves.",Crop Disease
+"Citrus leaves are mottled and the young shoots are unusually stunted.",Crop Disease
+"Corn leaves show long tan lesions with dark borders after a humid week.",Crop Disease
+"Grape leaves are curling and a white mildew layer appears underneath.",Crop Disease
+"Peach blossoms wilted and small branches have brown cankers.",Crop Disease
+"The cucumber plant has yellow angular spots limited by the leaf veins.",Crop Disease
+"My tomato plants have black spots on lower leaves and stems.",Crop Disease
+"Rust colored marks appeared on the wheat leaves this morning.",Crop Disease
+"Apply compost before planting to improve soil fertility and structure.",Fertilizer
+"A soil test recommends adding nitrogen to the corn field.",Fertilizer
+"Use phosphorus fertilizer near the root zone when transplanting seedlings.",Fertilizer
+"Potassium deficiency is causing brown edges on older crop leaves.",Fertilizer
+"Well matured manure can supply nutrients to the vegetable garden.",Fertilizer
+"Avoid placing concentrated fertilizer directly against the plant stem.",Fertilizer
+"Split the nitrogen application between planting and early growth.",Fertilizer
+"Legume cover crops can add nitrogen to the field before maize.",Fertilizer
+"A balanced fertilizer should follow the soil test recommendation.",Fertilizer
+"Compost tea is not a substitute for a measured nutrient plan.",Fertilizer
+"The leaves are pale and the crop may need a nitrogen application.",Fertilizer
+"Add lime only when a soil test indicates that acidity needs correction.",Fertilizer
+"How much compost should I mix into the vegetable bed?",Fertilizer
+"The fertilizer bag lists nitrogen phosphorus and potassium values.",Fertilizer
+"Rotate beans with cereal crops to reduce recurring soil borne problems.",Crop Management
+"Remove damaged branches with clean tools during seasonal pruning.",Crop Management
+"Leave enough spacing between seedlings to improve airflow.",Crop Management
+"Harvest the squash when the rind is firm and fully colored.",Crop Management
+"Use mulch around young plants to limit weeds and conserve moisture.",Crop Management
+"Stake the tomato stems before the fruit clusters become heavy.",Crop Management
+"Plant a cover crop after harvest to protect bare ground.",Crop Management
+"Thin crowded carrots so each root has room to develop.",Crop Management
+"Clean crop residue from the field before preparing the next bed.",Crop Management
+"Prune the lower leaves to improve circulation around the crop.",Crop Management
+"Record planting dates and varieties to plan the next rotation.",Crop Management
+"Harden seedlings outdoors gradually before transplanting them.",Crop Management
+"When is the best time to harvest mature onions?",Crop Management
+"Can crop rotation help improve the health of this field?",Crop Management
+"A frost warning tonight could damage the young orchard trees.",Weather
+"Heavy rainfall is expected during the flowering period this week.",Weather
+"High temperatures and dry winds are stressing the emerging seedlings.",Weather
+"The forecast calls for hail that may injure exposed vegetable crops.",Weather
+"A late spring frost is predicted for the northern fields.",Weather
+"Persistent humidity may increase fungal disease pressure in the canopy.",Weather
+"Strong winds could flatten the tall cereal crop before harvest.",Weather
+"The long range forecast suggests below normal rainfall this month.",Weather
+"Heat waves are shortening the grain filling period in the field.",Weather
+"A cloudy cool week has delayed the crop emergence.",Weather
+"Does the rain forecast mean I should delay planting this weekend?",Weather
+"The approaching storm may bring damaging winds and heavy rain.",Weather
+"The weather station recorded three consecutive nights below freezing.",Weather
+"Warm weather and afternoon showers are forecast for the growing region.",Weather
+"The soil is compacted and roots struggle to grow through the clay layer.",Soil
+"A soil test measured a pH of 5.2 in the vegetable plot.",Soil
+"Sandy soil drains quickly and may need more organic matter.",Soil
+"The field has poor drainage and water remains after a light shower.",Soil
+"Earthworms and dark crumbly structure are signs of healthy topsoil.",Soil
+"Test the soil before adding lime or other amendments.",Soil
+"The garden soil crusts over and prevents small seeds from emerging.",Soil
+"Salty irrigation water may be increasing soil salinity over time.",Soil
+"Adding organic matter can improve the water holding capacity of soil.",Soil
+"The topsoil is eroding from the sloped area after storms.",Soil
+"What does a soil pH reading of 7.8 mean for my crop?",Soil
+"The field has a shallow layer of fertile soil over hardpan.",Soil
+"How can I improve heavy clay soil before planting vegetables?",Soil
+"Low organic matter was reported in the latest field soil test.",Soil
+"Install drip irrigation to deliver water directly near each plant root.",Irrigation
+"Water the seedlings deeply in the morning rather than lightly each day.",Irrigation
+"Check the irrigation emitters for blockage before the next cycle.",Irrigation
+"The crop needs supplemental water because the soil is dry at root depth.",Irrigation
+"Repair the leaking pipe to avoid wasting water in the field.",Irrigation
+"Use a soil moisture sensor to decide when to irrigate the orchard.",Irrigation
+"The sprinkler system is leaving dry patches along the bed edges.",Irrigation
+"Mulch the rows to reduce evaporation between irrigation cycles.",Irrigation
+"Schedule irrigation after checking rainfall and crop growth stage.",Irrigation
+"Too much water around the roots can cause oxygen stress.",Irrigation
+"How long should I run the drip line for young pepper plants?",Irrigation
+"The water pressure is too low to reach the far end of the field.",Irrigation
+"The irrigation canal is running low during the dry season.",Irrigation
+"Water the transplanted seedlings immediately after planting.",Irrigation
+"Aphids are clustered on the tender shoots of the pepper plants.",Pest Management
+"Inspect the underside of leaves for spider mites and fine webbing.",Pest Management
+"The caterpillars are chewing irregular holes in the cabbage leaves.",Pest Management
+"Use row covers to keep flea beetles away from young seedlings.",Pest Management
+"Beneficial lady beetles are feeding on aphids in the garden.",Pest Management
+"Scout the crop weekly before deciding whether pest control is needed.",Pest Management
+"Corn borers have left frass near the holes in the stalks.",Pest Management
+"Remove the infested leaves and dispose of them away from the crop.",Pest Management
+"Whiteflies rise from the leaves when the plants are disturbed.",Pest Management
+"Rotate pest control methods and follow the product label carefully.",Pest Management
+"Tiny holes and dark droppings suggest caterpillars are feeding at night.",Pest Management
+"Monitor pheromone traps to track moth activity in the orchard.",Pest Management
+"What is causing aphids to gather on my bean plants?",Pest Management
+"The beetle larvae are damaging roots beneath the crop rows.",Pest Management

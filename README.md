@@ -208,6 +208,16 @@ The voice page uses the browser Web Speech API when available for microphone inp
 
 Audio uploads are limited to 15 MB, 120 seconds, and WAV, MP3, M4A, OGG, FLAC, or WebM. The API checks the actual audio container and duration, stores each file in a temporary location only while transcribing, and removes it afterward. The editable transcript is classified through the same prediction service as typed text. Raw recordings are not stored in the database.
 
+### Using voice in the web app
+
+1. Start the backend and frontend using the [full-stack instructions](#full-stack-local-execution), then open `http://127.0.0.1:5173`.
+2. Create an account or sign in. Voice classification is available inside the signed-in workspace; opening `/app/voice` while signed out redirects to sign-in.
+3. Open **Classify by voice**. Select automatic language detection, English, Hindi, or Telugu.
+4. Choose **Start recording** and allow microphone access, or choose an audio file to upload. If the browser does not provide a transcript, the recorded clip is sent to the local faster-whisper service.
+5. Review and edit the transcript, then select **Classify transcript**. The result includes a category, confidence, and class-probability distribution.
+
+Browser speech-recognition support and audio handling vary by browser. The uploaded-audio fallback uses the configured local Whisper model. Its model weights download on the first transcription and require network access once.
+
 ## 9. FastAPI backend
 
 The API provides registration/login, authenticated prediction, history, dashboard statistics, and health endpoints. Start it from the project root after migrating the database and training the model:
@@ -336,10 +346,23 @@ pip install -r backend\requirements.txt
 Copy-Item .env.example .env
 ```
 
-Edit `.env` with a local PostgreSQL connection and a private random JWT key, create the database, then migrate and seed it:
+Set `DATABASE_URL` in `.env` to your PostgreSQL connection. The example uses the database name `agricultural_ai_classification`. Generate and write a private JWT signing key without printing it to the terminal:
 
 ```powershell
-psql -U postgres -c "CREATE DATABASE agricultural_text_classifier;"
+$secretBytes = New-Object byte[] 48
+$rng = [System.Security.Cryptography.RandomNumberGenerator]::Create()
+$rng.GetBytes($secretBytes)
+$rng.Dispose()
+$jwtSecret = [Convert]::ToBase64String($secretBytes).TrimEnd('=').Replace('+', '-').Replace('/', '_')
+$envText = Get-Content .env -Raw
+$envText = [regex]::Replace($envText, '(?m)^JWT_SECRET_KEY=.*$', ('JWT_SECRET_KEY=' + $jwtSecret))
+Set-Content -LiteralPath .env -Value $envText -NoNewline -Encoding ascii
+```
+
+The `.env` file is ignored by Git; do not commit it. The placeholder key in `.env.example` is intentionally rejected by the API, so configure a real key before registering, logging in, or making authenticated requests. With the PostgreSQL service running, create the database, then migrate and seed it:
+
+```powershell
+psql -U postgres -c "CREATE DATABASE agricultural_ai_classification;"
 python run_project.py
 python -m alembic -c backend/alembic.ini upgrade head
 python -m backend.app.seed_dataset

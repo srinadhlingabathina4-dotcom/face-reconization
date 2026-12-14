@@ -73,6 +73,10 @@ class Prediction(Base):
             "confidence_score >= 0 AND confidence_score <= 1",
             name="ck_predictions_confidence_range",
         ),
+        CheckConstraint(
+            "input_type IN ('text', 'voice')",
+            name="ck_predictions_input_type",
+        ),
         Index("ix_predictions_user_created_at", "user_id", "created_at"),
         Index("ix_predictions_predicted_category", "predicted_category"),
     )
@@ -82,6 +86,9 @@ class Prediction(Base):
         ForeignKey("users.id", ondelete="CASCADE"), nullable=False
     )
     input_text: Mapped[str] = mapped_column(Text, nullable=False)
+    input_type: Mapped[str] = mapped_column(
+        String(16), nullable=False, default="text"
+    )
     predicted_category: Mapped[str] = mapped_column(String(64), nullable=False)
     confidence_score: Mapped[float] = mapped_column(Float, nullable=False)
     model_name: Mapped[str] = mapped_column(
@@ -91,6 +98,9 @@ class Prediction(Base):
         JSON, nullable=False, default=dict
     )
     base_feature_weights: Mapped[dict[str, float]] = mapped_column(
+        JSON, nullable=False, default=dict
+    )
+    probability_distribution: Mapped[dict[str, float]] = mapped_column(
         JSON, nullable=False, default=dict
     )
     created_at: Mapped[datetime] = mapped_column(

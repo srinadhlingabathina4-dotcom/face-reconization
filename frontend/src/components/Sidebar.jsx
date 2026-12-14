@@ -4,6 +4,7 @@ import {
   BookOpenText,
   ClipboardList,
   Leaf,
+  Mic,
   Sprout,
 } from "lucide-react";
 import { NavLink } from "react-router-dom";
@@ -11,6 +12,7 @@ import { NavLink } from "react-router-dom";
 const links = [
   { to: "/app", label: "Overview", icon: BarChart3, end: true },
   { to: "/app/predict", label: "Classify text", icon: Sprout },
+  { to: "/app/voice", label: "Classify by voice", icon: Mic },
   { to: "/app/history", label: "Prediction history", icon: ClipboardList },
   { to: "/app/about", label: "About the model", icon: BookOpenText },
 ];

@@ -8,7 +8,11 @@ import numpy as np
 from scipy.sparse import csr_matrix
 
 from backend.app.ml.dynamic_fusion import ConfidenceWeightedFusionClassifier
-from backend.app.ml.feature_extraction import FEATURE_BLOCKS, new_vectorizers
+from backend.app.ml.feature_extraction import (
+    FEATURE_BLOCKS,
+    new_vectorizers,
+    statistical_features,
+)
 
 
 class FeatureExtractionTests(unittest.TestCase):
@@ -20,6 +24,14 @@ class FeatureExtractionTests(unittest.TestCase):
         self.assertIn("farmer applies", vectorizer.vocabulary_)
         self.assertNotIn("the", vectorizer.vocabulary_)
         self.assertNotIn("to", vectorizer.vocabulary_)
+
+    def test_statistics_retain_numeric_punctuation_and_case_signals(self) -> None:
+        features = statistical_features(["Tomato 12, leaves!"]).toarray()[0]
+
+        self.assertEqual(features[1], len("Tomato 12, leaves!"))
+        self.assertEqual(features[3], 2)
+        self.assertEqual(features[4], 2)
+        self.assertEqual(features[5], 1)
 
 
 class ConfidenceWeightedFusionTests(unittest.TestCase):

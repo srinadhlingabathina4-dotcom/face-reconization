@@ -15,6 +15,7 @@ from sklearn.preprocessing import MaxAbsScaler
 
 from .classifier import aligned_probabilities, make_classifier
 from .feature_extraction import FEATURE_BLOCKS, new_vectorizers, statistical_features
+from .preprocessing import preprocess_text
 
 
 def _softmax_weights(scores: dict[str, float], temperature: float) -> dict[str, float]:
@@ -47,6 +48,7 @@ class DynamicFeatureFusion:
         counts = pd.Series(labels).value_counts()
         if len(counts) < 2 or counts.min() < 3:
             raise ValueError("Each class needs at least three examples for fusion CV.")
+        cleaned_texts = np.asarray([preprocess_text(text) for text in texts], dtype=object)
 
         splitter = StratifiedKFold(
             n_splits=min(3, int(counts.min())),
@@ -58,11 +60,11 @@ class DynamicFeatureFusion:
         for block_name in FEATURE_BLOCKS:
             fold_scores = []
             for train_indices, validation_indices in splitter.split(texts, labels):
-                train_text = texts[train_indices]
-                validation_text = texts[validation_indices]
+                train_text = cleaned_texts[train_indices]
+                validation_text = cleaned_texts[validation_indices]
                 if block_name == "statistics":
-                    train_matrix = statistical_features(train_text)
-                    validation_matrix = statistical_features(validation_text)
+                    train_matrix = statistical_features(texts[train_indices])
+                    validation_matrix = statistical_features(texts[validation_indices])
                     fold_scaler = MaxAbsScaler().fit(train_matrix)
                     train_matrix = fold_scaler.transform(train_matrix)
                     validation_matrix = fold_scaler.transform(validation_matrix)
@@ -89,7 +91,7 @@ class DynamicFeatureFusion:
         self.cv_scores_ = scores
         self.weights_ = _softmax_weights(scores, self.temperature)
         for vectorizer in self.vectorizers_.values():
-            vectorizer.fit(texts)
+            vectorizer.fit(cleaned_texts)
         self.scaler_ = MaxAbsScaler().fit(statistical_features(texts))
         self.n_features_in_ = len(texts)
         return self
@@ -100,9 +102,10 @@ class DynamicFeatureFusion:
         texts = np.asarray(texts, dtype=object)
         if texts.ndim != 1 or any(not isinstance(text, str) for text in texts):
             raise ValueError("Feature extraction expects a one-dimensional sequence of strings.")
+        cleaned_texts = [preprocess_text(text) for text in texts]
         return {
-            "word": self.vectorizers_["word"].transform(texts),
-            "character": self.vectorizers_["character"].transform(texts),
+            "word": self.vectorizers_["word"].transform(cleaned_texts),
+            "character": self.vectorizers_["character"].transform(cleaned_texts),
             "statistics": self.scaler_.transform(statistical_features(texts)),
         }
 

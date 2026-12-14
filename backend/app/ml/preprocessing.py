@@ -41,7 +41,10 @@ def load_dataset(path: Path | str = DATASET_PATH) -> pd.DataFrame:
     if not required.issubset(frame.columns):
         raise ValueError(f"Dataset must contain columns: {sorted(required)}")
     frame = frame.loc[:, ["text", "label"]].dropna()
-    frame["text"] = frame["text"].astype(str).map(preprocess_text)
+    frame["raw_text"] = frame["text"].astype(str).map(
+        lambda value: re.sub(r"\s+", " ", value).strip()
+    )
+    frame["text"] = frame["raw_text"].map(preprocess_text)
     frame["label"] = frame["label"].astype(str).str.strip()
     frame = frame[(frame["text"] != "") & (frame["label"] != "")]
     frame = frame.drop_duplicates(subset=["text", "label"]).reset_index(drop=True)

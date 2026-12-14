@@ -17,3 +17,4 @@ seaborn>=0.13
 SQLAlchemy>=2.0
 streamlit>=1.36
 uvicorn[standard]>=0.30
+faster-whisper>=1.1,<2

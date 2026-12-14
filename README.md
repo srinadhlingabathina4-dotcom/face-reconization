@@ -2,7 +2,7 @@
 
 An end-to-end, reproducible educational project that classifies agricultural sentences into Crop Disease, Fertilizer, Crop Management, Weather, Soil, Irrigation, or Pest Management.
 
-The machine-learning workflow and Streamlit demo are runnable. The React frontend dependencies install and its Vite production build succeeds; full local stack verification still requires PostgreSQL, which is not installed in the current environment.
+The project provides a React application, authenticated FastAPI APIs, a PostgreSQL schema, a saved machine-learning pipeline, and optional multilingual voice transcription. A small synthetic demonstration dataset is included; it is not field-validated agronomic data.
 
 ## Problem statement and objectives
 
@@ -24,25 +24,25 @@ Single-feature classifiers provide reference results for the word, character, an
 ## System architecture
 
 ```text
-React + Vite + Tailwind
+React + Vite + Tailwind + browser speech recognition
         │ Axios (/api through Vite proxy)
         ▼
-FastAPI ── JWT / Argon2
+FastAPI ── JWT / Argon2 ── faster-whisper (audio upload)
    ├── Prediction service ── saved scikit-learn feature/fusion model
    └── SQLAlchemy ── PostgreSQL (Alembic migrations)
                          ├── users
                          ├── agricultural_dataset
-                         └── predictions (also serves as prediction history)
+                         └── predictions (input type and class probabilities)
 ```
 
-The existing Streamlit demonstration remains available as a lightweight alternative. The React application and FastAPI backend use the same trained model artifact.
+The React application and FastAPI backend use the same saved model artifact. Browser speech recognition support varies by browser and language. Uploaded audio is transcribed locally by faster-whisper and deleted after processing; only the recognized text and prediction are saved.
 
 ## Technology stack
 
 - **Frontend:** React, Vite, JavaScript, Tailwind CSS, Axios, React Router, Lucide React, Recharts.
 - **Backend:** Python, FastAPI, Pydantic, SQLAlchemy, Uvicorn, JWT.
 - **Database:** PostgreSQL, SQLAlchemy ORM, Alembic.
-- **Machine learning:** pandas, NumPy, SciPy, scikit-learn, joblib, Matplotlib, Seaborn.
+- **Machine learning and speech:** pandas, NumPy, SciPy, scikit-learn, joblib, Matplotlib, Seaborn, faster-whisper.
 
 ## Project structure
 
@@ -60,7 +60,10 @@ Agricultural_Text_Classification/
 │   │   │   ├── auth.py
 │   │   │   ├── prediction.py
 │   │   │   ├── history.py
-│   │   │   └── dashboard.py
+│   │   │   ├── dashboard.py
+│   │   │   └── voice.py
+│   │   ├── speech/
+│   │   │   └── speech_to_text.py
 │   │   ├── services/
 │   │   │   └── prediction_service.py
 │   │   └── ml/
@@ -76,9 +79,9 @@ Agricultural_Text_Classification/
 ├── frontend/
 │   ├── public/
 │   ├── src/
-│   │   ├── components/          # AppShell, Footer, LoadingSpinner, Navbar, PredictionCard, Sidebar
+│   │   ├── components/          # Includes voice recorder, audio uploader, charts, and reusable UI
 │   │   ├── context/AuthContext.jsx
-│   │   ├── pages/               # About, Dashboard, History, Home, Login, Prediction, Register
+│   │   ├── pages/               # About, Dashboard, History, Home, Login, Prediction, Register, VoiceClassification
 │   │   ├── services/api.js
 │   │   ├── App.jsx
 │   │   ├── index.css
@@ -162,13 +165,13 @@ The dataset is not represented as field-collected or independently validated rea
 
 ### 3. Preprocessing
 
-`preprocess_text` converts text to lowercase, removes punctuation and symbols, and collapses whitespace. The word-level TF-IDF vectorizer tokenizes the cleaned text and removes English stopwords before building unigram and bigram features. `load_dataset` rejects malformed data, removes rows with missing values, drops duplicate text/label pairs, and checks that every class has enough examples. These transformations are deterministic and have no learned vocabulary.
+`preprocess_text` converts text to lowercase, removes punctuation and symbols, and collapses whitespace. The word-level TF-IDF vectorizer tokenizes the cleaned text and removes English stopwords before building unigram and bigram features. `load_dataset` rejects malformed data, removes rows with missing values, drops duplicate normalized text/label pairs, and checks that every class has enough examples. Deterministic cleaning and tokenization are reused during training and prediction.
 
 ### 4. Multi-feature extraction
 
 - **Word TF-IDF:** stopword-filtered unigram and bigram importance, e.g. `yellow leaves` can be more informative than either word alone.
 - **Character TF-IDF:** character n-grams (2–5 characters) can recognize spelling variants and word fragments, e.g. `fung` within `fungus` and `fungal`.
-- **Statistical features:** word count, character count, mean word length, unique-word ratio, and count of long words (7+ characters).
+- **Statistical features:** character and word counts, mean word length, digit count, punctuation count, uppercase count, unique-word ratio, and long-word count (7+ characters). Raw text is retained for these signals while normalized text feeds TF-IDF.
 
 TF-IDF vocabularies and the statistical scaler are fitted only to training text. At inference they only transform new text.
 
@@ -193,11 +196,17 @@ The dataset is split reproducibly into a stratified training and held-out test p
 
 ### 7. Evaluation
 
-The held-out test set is used to report accuracy, macro precision, macro recall, and macro F1 for each single-feature and dynamic-fusion configuration. The selected model also gets a per-class classification report and confusion-matrix plot. These measured metrics are generated at runtime; no performance value is assumed or promised in advance.
+The held-out test set is used to report accuracy, macro precision, macro recall, macro F1, and training time for single-feature models, weighted feature concatenation, and dynamic probability fusion. Validation scores select the dynamic-fusion classifier; the test set is not used to learn feature weights or select the model. The selected model also gets a per-class classification report and confusion-matrix plot. These metrics are generated at runtime; no performance value is assumed or promised in advance.
 
 ### 8. Prediction system
 
-`predict_text` validates and cleans one input, loads the saved model bundle, transforms the text with the fitted fusion transformer, and returns the predicted class plus the probability assigned to that class. `app.py` exposes this workflow as a small Streamlit interface.
+`predict_text` validates and cleans one input, loads the saved model bundle, transforms the text with the fitted feature transformer, and returns the predicted class plus its probability. FastAPI loads the bundle once and returns a probability distribution over the model's class labels for both typed and transcribed text.
+
+### Voice recognition
+
+The voice page uses the browser Web Speech API when available for microphone input. Browser support and language availability vary; the interface does not assume all browsers support English, Hindi, or Telugu equally. When browser recognition is unavailable or produces no transcript, a microphone recording can be sent to the local faster-whisper service. Audio files can also be uploaded directly. The multilingual `base` Whisper model detects language automatically by default or accepts English (`en`), Hindi (`hi`), and Telugu (`te`). The model weights download on the first transcription and require network access once.
+
+Audio uploads are limited to 15 MB, 120 seconds, and WAV, MP3, M4A, OGG, FLAC, or WebM. The API checks the actual audio container and duration, stores each file in a temporary location only while transcribing, and removes it afterward. The editable transcript is classified through the same prediction service as typed text. Raw recordings are not stored in the database.
 
 ## 9. FastAPI backend
 
@@ -215,9 +224,14 @@ Interactive API documentation is available at `http://127.0.0.1:8000/docs`. All 
 | POST | `/api/auth/register` | Register a user and return an access token |
 | POST | `/api/auth/login` | Verify credentials and return an access token |
 | POST | `/api/predict` | Classify text and save the prediction for the signed-in user |
+| POST | `/api/predict/text` | Classify typed text and save all class probabilities |
+| POST | `/api/predict/voice` | Classify an edited voice transcript and save it as voice input |
+| POST | `/api/voice/transcribe` | Transcribe an authenticated audio upload (`audio`, optional `language` fields) |
 | GET | `/api/predictions` | Paginated history with optional `category` and `search` filters |
-| GET | `/api/dashboard/stats` | Live counts by category and recent predictions |
+| GET | `/api/dashboard/stats` | Live counts by input type/category and recent predictions |
+| GET | `/api/dashboard/performance` | Measured held-out evaluation metrics for the dashboard |
 | GET | `/api/health` | Check API database connectivity and model-file presence |
+| GET | `/` | API service information |
 
 Prediction responses and history include both per-input `feature_weights` and training-time `base_feature_weights`. Set a private, random `JWT_SECRET_KEY` in `.env`; the example placeholder is deliberately rejected for signing. Passwords are stored as Argon2 hashes.
 
@@ -225,10 +239,10 @@ Prediction responses and history include both per-input `feature_weights` and tr
 
 The PostgreSQL schema is managed by Alembic and mirrored in SQLAlchemy models. The core tables are `users`, `agricultural_dataset`, and `predictions`. Prediction rows also serve as history, so a separate duplicate history table is not needed. Constraints enforce unique email, valid dataset categories, and confidence values from zero to one.
 
-Install PostgreSQL and create the database `agricultural_text_classifier`. Copy `.env.example` to `.env` and set a local connection URL and JWT secret. Then migrate and seed the dataset:
+Install PostgreSQL and create the database `agricultural_ai_classification`. Copy `.env.example` to `.env` and set a local connection URL and private JWT secret. Whisper settings can be adjusted with `WHISPER_MODEL_SIZE`, `WHISPER_DEVICE`, and `WHISPER_COMPUTE_TYPE`. Then migrate and seed the dataset:
 
 ```powershell
-psql -U postgres -c "CREATE DATABASE agricultural_text_classifier;"
+psql -U postgres -c "CREATE DATABASE agricultural_ai_classification;"
 python -m alembic -c backend/alembic.ini upgrade head
 python -m backend.app.seed_dataset
 ```
@@ -350,7 +364,7 @@ python -m unittest discover -s backend\tests -v
 
 Backend API, authentication, prediction, history, dashboard, dataset seeding, and dynamic-fusion tests pass using temporary SQLite databases. Alembic migrations were checked against SQLite. The notebooks, Streamlit prediction interface, and Vite production build were executed. The frontend build has a large-chunk advisory; PostgreSQL connectivity remains unverified because PostgreSQL tools are unavailable.
 
-`results/performance_report.csv` contains the metrics from the latest training run, and is regenerated by `python run_project.py`. The dataset is small and synthetic, so the measured scores have high variance and must not be interpreted as expected field performance.
+`results/performance_report.csv` contains the metrics from the latest training run, including dynamic fusion, per-feature and concatenation baselines, plus training time. It is regenerated by `python run_project.py`. The dataset is small and synthetic, so the measured scores have high variance and must not be interpreted as expected field performance.
 
 ## Screenshots
 

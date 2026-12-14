@@ -3,7 +3,9 @@ import {
   BarChart3,
   Bug,
   CloudSun,
+  FileText,
   Leaf,
+  Mic,
   Sprout,
 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
@@ -36,16 +38,20 @@ function formatDate(value) {
 
 export default function Dashboard() {
   const [stats, setStats] = useState(null);
+  const [performance, setPerformance] = useState([]);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     let active = true;
-    predictionApi
-      .dashboard()
-      .then((data) => {
+    Promise.all([
+      predictionApi.dashboard().then((data) => {
         if (active) setStats(data);
-      })
+      }),
+      predictionApi.performance().then((data) => {
+        if (active) setPerformance(data);
+      }),
+    ])
       .catch((requestError) => {
         if (active) setError(getApiErrorMessage(requestError));
       })
@@ -67,9 +73,27 @@ export default function Dashboard() {
     [stats],
   );
   const totalByCategory = chartData.reduce((sum, item) => sum + item.value, 0);
+  const performanceData = useMemo(() => {
+    const groups = new Map();
+    for (const result of performance) {
+      const groupName = result.model.split(" — ")[0];
+      const group = groups.get(groupName) || { name: groupName, count: 0, accuracy: 0, f1: 0 };
+      group.count += 1;
+      group.accuracy += result.accuracy * 100;
+      group.f1 += result.f1_macro * 100;
+      groups.set(groupName, group);
+    }
+    return Array.from(groups.values()).map((group) => ({
+      name: group.name,
+      accuracy: group.accuracy / group.count,
+      f1: group.f1 / group.count,
+    }));
+  }, [performance]);
   const cards = stats
     ? [
         { label: "Total predictions", value: stats.total_predictions, icon: Leaf, color: "bg-[#edf4eb] text-leaf" },
+        { label: "Text predictions", value: stats.text_predictions, icon: FileText, color: "bg-sky-50 text-sky-700" },
+        { label: "Voice predictions", value: stats.voice_predictions, icon: Mic, color: "bg-violet-50 text-violet-700" },
         { label: "Crop Disease", value: stats.category_counts["Crop Disease"] || 0, icon: Bug, color: "bg-rose-50 text-rose-700" },
         { label: "Fertilizer", value: stats.category_counts.Fertilizer || 0, icon: Sprout, color: "bg-amber-50 text-amber-700" },
         { label: "Weather", value: stats.category_counts.Weather || 0, icon: CloudSun, color: "bg-sky-50 text-sky-700" },
@@ -100,7 +124,7 @@ export default function Dashboard() {
         <LoadingSpinner label="Loading your dashboard..." />
       ) : stats ? (
         <>
-          <section className="mt-8 grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
+          <section className="mt-8 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
             {cards.map(({ label, value, icon: Icon, color }) => (
               <article className="surface-card p-5" key={label}>
                 <div className="flex items-center justify-between">
@@ -207,6 +231,30 @@ export default function Dashboard() {
                 </Link>
               )}
             </article>
+          </section>
+
+          <section className="surface-card mt-6 p-5 sm:p-7">
+            <p className="eyebrow">Measured held-out evaluation</p>
+            <h2 className="mt-1 text-lg font-bold text-forest">Model and feature strategy comparison</h2>
+            <p className="mt-1 text-xs text-slate-500">
+              Mean accuracy and macro F1 across the evaluated classifiers. These scores describe the small synthetic test split, not field performance.
+            </p>
+            {performanceData.length ? (
+              <div className="mt-4 h-80 min-w-0">
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={performanceData} margin={{ top: 8, right: 12, left: -12, bottom: 8 }}>
+                    <CartesianGrid stroke="#e9eee8" vertical={false} />
+                    <XAxis dataKey="name" tick={{ fontSize: 10 }} angle={-15} textAnchor="end" height={55} />
+                    <YAxis domain={[0, 100]} unit="%" tick={{ fontSize: 11 }} />
+                    <Tooltip formatter={(value) => `${Number(value).toFixed(1)}%`} />
+                    <Bar dataKey="accuracy" name="Accuracy" fill="#397958" radius={[5, 5, 0, 0]} />
+                    <Bar dataKey="f1" name="Macro F1" fill="#d0a75c" radius={[5, 5, 0, 0]} />
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+            ) : (
+              <p className="mt-4 text-sm text-slate-500">Evaluation report is not available yet. Train the model with `python run_project.py`.</p>
+            )}
           </section>
         </>
       ) : null}

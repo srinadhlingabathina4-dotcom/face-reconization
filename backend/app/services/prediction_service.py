@@ -7,7 +7,7 @@ from typing import Any
 
 import joblib
 
-from agricultural_classifier import MODEL_PATH, predict_details_from_bundle
+from agricultural_classifier import MODEL_PATH, predict_full_details_from_bundle
 
 
 @lru_cache(maxsize=1)
@@ -27,11 +27,14 @@ def load_model_bundle() -> dict[str, Any]:
 def classify_text(text: str) -> dict[str, Any]:
     """Return a model prediction and the fusion metadata used to produce it."""
     bundle = load_model_bundle()
-    category, confidence, per_sample_weights = predict_details_from_bundle(text, bundle)
+    category, confidence, per_sample_weights, probabilities = (
+        predict_full_details_from_bundle(text, bundle)
+    )
     return {
         "predicted_category": category,
         "confidence_score": confidence,
         "model_name": bundle["model_name"],
         "feature_weights": per_sample_weights,
         "base_feature_weights": bundle["feature_weights"],
+        "probability_distribution": probabilities,
     }

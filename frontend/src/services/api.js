@@ -33,9 +33,22 @@ export const authApi = {
 };
 
 export const predictionApi = {
-  predict: (text) => api.post("/predict", { text }).then((response) => response.data),
+  predict: (text) => api.post("/predict/text", { text }).then((response) => response.data),
+  predictVoice: (text) => api.post("/predict/voice", { text }).then((response) => response.data),
+  transcribe: (file, language = "auto") => {
+    const formData = new FormData();
+    formData.append("audio", file);
+    if (language !== "auto") formData.append("language", language);
+    return api
+      .post("/voice/transcribe", formData, {
+        headers: { "Content-Type": "multipart/form-data" },
+        timeout: 180000,
+      })
+      .then((response) => response.data);
+  },
   history: (params) => api.get("/predictions", { params }).then((response) => response.data),
   dashboard: () => api.get("/dashboard/stats").then((response) => response.data),
+  performance: () => api.get("/dashboard/performance").then((response) => response.data),
   health: () => api.get("/health").then((response) => response.data),
 };
 

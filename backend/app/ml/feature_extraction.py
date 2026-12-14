@@ -6,21 +6,26 @@ import numpy as np
 from scipy.sparse import csr_matrix
 from sklearn.feature_extraction.text import TfidfVectorizer
 
+from .preprocessing import preprocess_text
+
 
 FEATURE_BLOCKS = ("word", "character", "statistics")
 
 
 def statistical_features(texts: list[str] | np.ndarray) -> csr_matrix:
-    """Extract word count, character count, mean length, unique ratio and long words."""
+    """Extract length, token, numeric, punctuation, and capitalization statistics."""
     rows = []
     for text in texts:
-        words = text.split()
+        words = preprocess_text(text).split()
         word_count = len(words)
         rows.append(
             [
                 word_count,
                 len(text),
                 sum(map(len, words)) / word_count if word_count else 0.0,
+                sum(character.isdigit() for character in text),
+                sum(not character.isalnum() and not character.isspace() for character in text),
+                sum(character.isupper() for character in text),
                 len(set(words)) / word_count if word_count else 0.0,
                 sum(len(word) >= 7 for word in words),
             ]

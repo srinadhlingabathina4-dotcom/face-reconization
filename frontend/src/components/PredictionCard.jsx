@@ -1,5 +1,7 @@
 import { ArrowUpRight, CheckCircle2 } from "lucide-react";
 
+import CategoryChart from "./CategoryChart";
+
 const featureLabels = {
   word: "Word patterns",
   character: "Character patterns",
@@ -19,6 +21,9 @@ export default function PredictionCard({ prediction }) {
           </h2>
           <p className="mt-2 max-w-xl text-sm leading-6 text-slate-600">
             The model matched your text with this agricultural category.
+          </p>
+          <p className="mt-2 text-xs font-medium uppercase tracking-wide text-slate-400">
+            Input: {prediction.input_type || "text"}
           </p>
         </div>
         <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-[#edf4eb] text-leaf">
@@ -65,6 +70,12 @@ export default function PredictionCard({ prediction }) {
           </div>
         </div>
       </div>
+      {prediction.probability_distribution && (
+        <div className="border-t border-ink/10 px-6 py-5 sm:px-8">
+          <h3 className="font-semibold text-ink">Probability by category</h3>
+          <CategoryChart distribution={prediction.probability_distribution} />
+        </div>
+      )}
       <p className="border-t border-ink/10 px-6 py-3 text-xs text-slate-500 sm:px-8">
         Model: {prediction.model_name} · Confidence is not a guarantee of correctness.
       </p>

@@ -9,6 +9,7 @@ import Home from "./pages/Home";
 import Login from "./pages/Login";
 import Prediction from "./pages/Prediction";
 import Register from "./pages/Register";
+import VoiceClassification from "./pages/VoiceClassification";
 
 function ProtectedRoute() {
   const { isAuthenticated } = useAuth();
@@ -38,6 +39,7 @@ function AppRoutes() {
         <Route path="/app" element={<AppShell />}>
           <Route index element={<Dashboard />} />
           <Route path="predict" element={<Prediction />} />
+          <Route path="voice" element={<VoiceClassification />} />
           <Route path="history" element={<History />} />
           <Route path="about" element={<About embedded />} />
         </Route>

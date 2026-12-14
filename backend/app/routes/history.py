@@ -48,11 +48,13 @@ def list_predictions(
             PredictionResponse(
                 id=record.id,
                 input_text=record.input_text,
+                input_type=record.input_type,
                 predicted_category=record.predicted_category,
                 confidence_score=record.confidence_score,
                 model_name=record.model_name,
                 feature_weights=record.feature_weights,
                 base_feature_weights=record.base_feature_weights,
+                probability_distribution=record.probability_distribution,
                 created_at=record.created_at,
             )
             for record in records

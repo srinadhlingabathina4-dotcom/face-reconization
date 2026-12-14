@@ -6,6 +6,7 @@ import os
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
@@ -108,6 +109,15 @@ class ApiIntegrationTests(unittest.TestCase):
             sum(dashboard.json()["category_counts"].values()),
             1,
         )
+        performance = self.client.get(
+            "/api/dashboard/performance", headers=headers
+        )
+        self.assertEqual(performance.status_code, 200, performance.text)
+        self.assertTrue(any(row["model"].startswith("Feature Concatenation") for row in performance.json()))
+
+        root = self.client.get("/")
+        self.assertEqual(root.status_code, 200)
+        self.assertEqual(root.json()["health"], "/api/health")
 
     def test_login_duplicates_validation_and_authentication(self) -> None:
         token = self._register_and_get_token()
@@ -146,6 +156,67 @@ class ApiIntegrationTests(unittest.TestCase):
 
         unauthenticated_history = self.client.get("/api/predictions")
         self.assertEqual(unauthenticated_history.status_code, 401)
+
+    def test_voice_transcription_and_voice_prediction_are_saved_without_audio(self) -> None:
+        token = self._register_and_get_token()
+        headers = {"Authorization": f"Bearer {token}"}
+
+        with patch(
+            "backend.app.routes.voice.transcribe_audio",
+            return_value={
+                "text": "నా పంటకు నీరు ఎప్పుడు పెట్టాలి?",
+                "language": "te",
+                "language_probability": 0.97,
+            },
+        ) as transcribe:
+            transcription = self.client.post(
+                "/api/voice/transcribe",
+                headers=headers,
+                files={"audio": ("question.wav", b"test audio", "audio/wav")},
+                data={"language": "te"},
+            )
+        self.assertEqual(transcription.status_code, 200, transcription.text)
+        self.assertEqual(transcription.json()["language"], "te")
+        transcribe.assert_called_once()
+
+        prediction = self.client.post(
+            "/api/predict/voice",
+            headers=headers,
+            json={"text": transcription.json()["text"]},
+        )
+        self.assertEqual(prediction.status_code, 201, prediction.text)
+        prediction_data = prediction.json()
+        self.assertEqual(prediction_data["input_type"], "voice")
+        self.assertEqual(prediction_data["input_text"], transcription.json()["text"])
+        self.assertEqual(len(prediction_data["probability_distribution"]), 7)
+        self.assertAlmostEqual(
+            sum(prediction_data["probability_distribution"].values()), 1
+        )
+
+        history = self.client.get("/api/predictions", headers=headers)
+        self.assertEqual(history.status_code, 200, history.text)
+        self.assertEqual(history.json()["items"][0]["input_type"], "voice")
+        self.assertIn("probability_distribution", history.json()["items"][0])
+
+        dashboard = self.client.get("/api/dashboard/stats", headers=headers)
+        self.assertEqual(dashboard.status_code, 200, dashboard.text)
+        self.assertEqual(dashboard.json()["voice_predictions"], 1)
+        self.assertEqual(dashboard.json()["text_predictions"], 0)
+
+    def test_audio_upload_requires_authentication_and_supported_extension(self) -> None:
+        unauthenticated = self.client.post(
+            "/api/voice/transcribe",
+            files={"audio": ("question.wav", b"test audio", "audio/wav")},
+        )
+        self.assertEqual(unauthenticated.status_code, 401)
+
+        token = self._register_and_get_token()
+        response = self.client.post(
+            "/api/voice/transcribe",
+            headers={"Authorization": f"Bearer {token}"},
+            files={"audio": ("question.txt", b"not audio", "text/plain")},
+        )
+        self.assertEqual(response.status_code, 422)
 
 
 if __name__ == "__main__":

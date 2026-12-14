@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from pathlib import Path
+from time import perf_counter
 from typing import Any
 
 import joblib
@@ -26,7 +27,12 @@ from .paths import DATASET_PATH, MODEL_PATH, RESULTS_DIR
 from .preprocessing import load_dataset
 
 
-def _metrics(name: str, expected: np.ndarray, predicted: np.ndarray) -> dict[str, Any]:
+def _metrics(
+    name: str,
+    expected: np.ndarray,
+    predicted: np.ndarray,
+    training_time_seconds: float,
+) -> dict[str, Any]:
     return {
         "model": name,
         "accuracy": accuracy_score(expected, predicted),
@@ -35,6 +41,7 @@ def _metrics(name: str, expected: np.ndarray, predicted: np.ndarray) -> dict[str
         ),
         "recall_macro": recall_score(expected, predicted, average="macro", zero_division=0),
         "f1_macro": f1_score(expected, predicted, average="macro", zero_division=0),
+        "training_time_seconds": training_time_seconds,
     }
 
 
@@ -46,7 +53,7 @@ def train_and_evaluate(
 ) -> tuple[pd.DataFrame, str]:
     """Select by validation macro-F1 and evaluate once on the held-out test data."""
     frame = load_dataset(dataset_path)
-    texts = frame["text"].to_numpy()
+    texts = frame["raw_text"].to_numpy()
     labels = frame["label"].to_numpy()
     train_texts, test_texts, train_labels, test_labels = train_test_split(
         texts,
@@ -68,6 +75,8 @@ def train_and_evaluate(
     )
     fit_blocks = validation_fusion.transform_blocks(fit_texts)
     validation_blocks = validation_fusion.transform_blocks(validation_texts)
+    fit_combined = validation_fusion.transform(fit_texts)
+    validation_combined = validation_fusion.transform(validation_texts)
     validation_scores: dict[str, float] = {}
     validation_classes = np.asarray(sorted(np.unique(fit_labels).tolist()), dtype=object)
     for name in CLASSIFIER_NAMES:
@@ -93,6 +102,14 @@ def train_and_evaluate(
                 average="macro",
                 zero_division=0,
             )
+        concatenated = make_classifier(name, random_state)
+        concatenated.fit(fit_combined, fit_labels)
+        validation_scores[f"Feature Concatenation — {name}"] = f1_score(
+            validation_labels,
+            concatenated.predict(validation_combined),
+            average="macro",
+            zero_division=0,
+        )
     fused_configurations = [
         name for name in validation_scores if name.startswith("Dynamic Fusion")
     ]
@@ -110,25 +127,33 @@ def train_and_evaluate(
     )
     train_blocks = final_fusion.transform_blocks(train_texts)
     test_blocks = final_fusion.transform_blocks(test_texts)
+    combined_train = final_fusion.transform(train_texts)
+    combined_test = final_fusion.transform(test_texts)
     comparison: list[dict[str, Any]] = []
     final_fusion_models: dict[str, ConfidenceWeightedFusionClassifier] = {}
     final_candidates: dict[str, Any] = {}
 
     for name in CLASSIFIER_NAMES:
+        started = perf_counter()
         fused_model = ConfidenceWeightedFusionClassifier(
             name, final_fusion.weights_, random_state=random_state
         ).fit(train_blocks, train_labels)
+        fused_training_time = perf_counter() - started
         final_fusion_models[name] = fused_model
         dynamic_key = f"Dynamic Fusion — {name}"
         final_candidates[dynamic_key] = fused_model
         fused_predictions = fused_model.predict(test_blocks)
-        row = _metrics(dynamic_key, test_labels, fused_predictions)
+        row = _metrics(
+            dynamic_key, test_labels, fused_predictions, fused_training_time
+        )
         row["validation_f1_macro"] = validation_scores[dynamic_key]
         comparison.append(row)
 
         for block_name in ("word", "character", "statistics"):
             individual_model = make_classifier(name, random_state)
+            started = perf_counter()
             individual_model.fit(train_blocks[block_name], train_labels)
+            individual_training_time = perf_counter() - started
             individual_key = f"{block_name.title()} — {name}"
             final_candidates[individual_key] = (individual_model, block_name)
             probabilities = aligned_probabilities(
@@ -138,10 +163,29 @@ def train_and_evaluate(
                 probabilities.argmax(axis=1)
             ]
             individual_row = _metrics(
-                f"{block_name.title()} — {name}", test_labels, individual_predictions
+                f"{block_name.title()} — {name}",
+                test_labels,
+                individual_predictions,
+                individual_training_time,
             )
             individual_row["validation_f1_macro"] = validation_scores[individual_key]
             comparison.append(individual_row)
+
+        concatenated_model = make_classifier(name, random_state)
+        started = perf_counter()
+        concatenated_model.fit(combined_train, train_labels)
+        concatenation_training_time = perf_counter() - started
+        concatenation_predictions = concatenated_model.predict(combined_test)
+        concatenation_row = _metrics(
+            f"Feature Concatenation — {name}",
+            test_labels,
+            concatenation_predictions,
+            concatenation_training_time,
+        )
+        concatenation_row["validation_f1_macro"] = validation_scores[
+            f"Feature Concatenation — {name}"
+        ]
+        comparison.append(concatenation_row)
 
     selected_candidate = final_candidates[selected_name]
     if isinstance(selected_candidate, ConfidenceWeightedFusionClassifier):

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from datetime import datetime
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator, model_validator
 
@@ -80,11 +81,13 @@ class PredictionRequest(BaseModel):
 class PredictionResponse(BaseModel):
     id: int
     input_text: str
+    input_type: Literal["text", "voice"] = "text"
     predicted_category: str
     confidence_score: float = Field(ge=0, le=1)
     model_name: str = "unknown"
     feature_weights: dict[str, float] = Field(default_factory=dict)
     base_feature_weights: dict[str, float] = Field(default_factory=dict)
+    probability_distribution: dict[str, float] = Field(default_factory=dict)
     created_at: datetime
 
 
@@ -97,8 +100,26 @@ class PredictionPage(BaseModel):
 
 class DashboardStats(BaseModel):
     total_predictions: int
+    text_predictions: int
+    voice_predictions: int
     category_counts: dict[str, int]
     recent_predictions: list[PredictionResponse]
+
+
+class ModelPerformanceEntry(BaseModel):
+    model: str
+    accuracy: float
+    precision_macro: float
+    recall_macro: float
+    f1_macro: float
+    training_time_seconds: float
+    validation_f1_macro: float
+
+
+class TranscriptionResponse(BaseModel):
+    text: str
+    language: str
+    language_probability: float = Field(ge=0, le=1)
 
 
 class HealthResponse(BaseModel):

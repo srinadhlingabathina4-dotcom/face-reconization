@@ -12,7 +12,7 @@ from sqlalchemy.orm import Session
 
 from backend.app.database import get_db_session
 from backend.app.ml.paths import MODEL_PATH
-from backend.app.routes import auth, dashboard, history, prediction
+from backend.app.routes import auth, dashboard, history, prediction, voice
 from backend.app.schemas import HealthResponse
 
 
@@ -38,8 +38,18 @@ app.add_middleware(
 )
 app.include_router(auth.router)
 app.include_router(prediction.router)
+app.include_router(voice.router)
 app.include_router(history.router)
 app.include_router(dashboard.router)
+
+
+@app.get("/", tags=["health"])
+def root() -> dict[str, str]:
+    return {
+        "service": "Agricultural Text Classification API",
+        "docs": "/docs",
+        "health": "/api/health",
+    }
 
 
 @app.get("/api/health", response_model=HealthResponse, tags=["health"])

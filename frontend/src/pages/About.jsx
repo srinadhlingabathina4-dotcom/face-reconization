@@ -3,12 +3,14 @@ import {
   Braces,
   Database,
   Fingerprint,
+  Mic,
   Search,
 } from "lucide-react";
 import { Link } from "react-router-dom";
 
 import Footer from "../components/Footer";
 import Navbar from "../components/Navbar";
+import { useAuth } from "../context/AuthContext";
 
 const methods = [
   {
@@ -26,16 +28,23 @@ const methods = [
     title: "Model comparison",
     text: "Logistic Regression, calibrated SVM, Random Forest, and Multinomial Naive Bayes are compared against individual feature baselines. Selection uses validation data; final metrics use a held-out test split.",
   },
+  {
+    icon: Mic,
+    title: "Voice transcription",
+    text: "Use browser speech recognition where supported or upload a short recording for local multilingual faster-whisper transcription. Review and edit the transcript before classification.",
+  },
 ];
 
 const stack = [
   ["Frontend", "React, Vite, Tailwind CSS, Axios, Recharts"],
   ["Backend", "FastAPI, Pydantic, SQLAlchemy, JWT"],
-  ["Machine learning", "scikit-learn, SciPy, NumPy, joblib"],
+  ["Machine learning and speech", "scikit-learn, SciPy, NumPy, joblib, faster-whisper"],
   ["Database", "PostgreSQL and Alembic migrations"],
 ];
 
 export default function About({ embedded = false }) {
+  const { isAuthenticated } = useAuth();
+
   return (
     <div className={embedded ? "page-enter mx-auto max-w-5xl" : "min-h-screen bg-cream"}>
       {!embedded && <Navbar />}
@@ -50,7 +59,7 @@ export default function About({ embedded = false }) {
           </p>
         </div>
 
-        <section className="mt-10 grid gap-4 md:grid-cols-3">
+        <section className="mt-10 grid gap-4 md:grid-cols-2 xl:grid-cols-4">
           {methods.map(({ icon: Icon, title, text }) => (
             <article className="surface-card p-6" key={title}>
               <span className="grid h-11 w-11 place-items-center rounded-2xl bg-[#edf4eb] text-leaf"><Icon size={21} /></span>
@@ -99,8 +108,8 @@ export default function About({ embedded = false }) {
             <Fingerprint className="shrink-0 text-lime" size={21} />
             <p className="text-sm leading-6 text-white/80">Accounts use Argon2 password hashing and expiring JWT access tokens.</p>
           </div>
-          <Link to={isAuthenticated ? "/app/predict" : "/register"} className="button-lime !py-2.5">
-            Try a prediction
+          <Link to={isAuthenticated ? "/app/voice" : "/register"} className="button-lime !py-2.5">
+            Try voice classification
           </Link>
         </div>
       </main>

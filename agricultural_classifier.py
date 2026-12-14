@@ -30,14 +30,23 @@ def predict_details_from_bundle(
     text: str, bundle: dict
 ) -> tuple[str, float, dict[str, float]]:
     """Return a prediction and its per-input feature fusion weights."""
+    category, confidence, weights, _ = predict_full_details_from_bundle(text, bundle)
+    return category, confidence, weights
+
+
+def predict_full_details_from_bundle(
+    text: str, bundle: dict
+) -> tuple[str, float, dict[str, float], dict[str, float]]:
+    """Return prediction, per-input weights, and probabilities for every class."""
     cleaned = preprocess_text(text)
     if not cleaned:
         raise ValueError("Please enter a non-empty agricultural sentence.")
     if len(cleaned) > 5000:
         raise ValueError("Input must be 5,000 characters or fewer.")
+    source_text = text.strip()
     model = bundle["model"]
     if bundle.get("feature_block") is None:
-        feature_blocks = bundle["fusion"].transform_blocks([cleaned])
+        feature_blocks = bundle["fusion"].transform_blocks([source_text])
         predictions, all_probabilities, sample_weights = model.predict_with_details(
             feature_blocks
         )
@@ -51,7 +60,7 @@ def predict_details_from_bundle(
             )
         )
     else:
-        feature_blocks = bundle["fusion"].transform_blocks([cleaned])
+        feature_blocks = bundle["fusion"].transform_blocks([source_text])
         probabilities = model.predict_proba(
             feature_blocks[bundle["feature_block"]]
         )[0]
@@ -60,7 +69,13 @@ def predict_details_from_bundle(
     predicted_index = int(probabilities.argmax())
     if bundle.get("feature_block") is not None:
         category = str(class_labels[predicted_index])
-    return category, float(probabilities[predicted_index]), per_sample_weights
+    distribution = dict(zip(class_labels.tolist(), probabilities.tolist()))
+    return (
+        category,
+        float(probabilities[predicted_index]),
+        per_sample_weights,
+        distribution,
+    )
 
 
 def predict_text(text: str, model_path: Path | str = MODEL_PATH) -> tuple[str, float]:

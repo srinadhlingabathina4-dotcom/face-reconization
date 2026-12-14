@@ -5,6 +5,7 @@ import {
   CircleDot,
   FlaskConical,
   Leaf,
+  Mic,
   ShieldCheck,
   Sparkles,
 } from "lucide-react";
@@ -66,6 +67,12 @@ export default function Home() {
                   Explore the project
                 </Link>
               </div>
+              <Link
+                to={isAuthenticated ? "/app/voice" : "/register"}
+                className="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-lime hover:underline"
+              >
+                <Mic size={16} /> Try voice classification
+              </Link>
               <div className="mt-9 flex flex-wrap gap-x-6 gap-y-3 text-xs text-white/65">
                 <span className="inline-flex items-center gap-2"><Check size={14} className="text-lime" /> Seven agricultural categories</span>
                 <span className="inline-flex items-center gap-2"><Check size={14} className="text-lime" /> Confidence-aware fusion</span>

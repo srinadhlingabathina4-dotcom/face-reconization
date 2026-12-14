@@ -107,6 +107,7 @@ export default function History() {
                 <thead>
                   <tr>
                     <th>Input text</th>
+                    <th>Input type</th>
                     <th>Category</th>
                     <th>Confidence</th>
                     <th>Created</th>
@@ -119,6 +120,7 @@ export default function History() {
                         <p className="line-clamp-2 text-sm text-slate-700">{item.input_text}</p>
                         <p className="mt-1 text-xs text-slate-400">{item.model_name}</p>
                       </td>
+                      <td><span className="category-pill capitalize">{item.input_type || "text"}</span></td>
                       <td><span className="category-pill">{item.predicted_category}</span></td>
                       <td className="font-semibold tabular-nums text-forest">{(item.confidence_score * 100).toFixed(1)}%</td>
                       <td className="whitespace-nowrap text-xs text-slate-500">

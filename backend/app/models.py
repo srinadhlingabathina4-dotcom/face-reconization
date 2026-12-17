@@ -41,6 +41,9 @@ class User(Base):
     predictions: Mapped[list[Prediction]] = relationship(
         back_populates="user", cascade="all, delete-orphan"
     )
+    chat_messages: Mapped[list[ChatMessage]] = relationship(
+        cascade="all, delete-orphan"
+    )
 
 
 class AgriculturalDataset(Base):
@@ -107,3 +110,32 @@ class Prediction(Base):
         DateTime(timezone=True), nullable=False, default=lambda: datetime.now(timezone.utc)
     )
     user: Mapped[User] = relationship(back_populates="predictions")
+
+
+class ChatMessage(Base):
+    __tablename__ = "chat_messages"
+    __table_args__ = (
+        CheckConstraint(
+            "role IN ('user', 'assistant')",
+            name="ck_chat_messages_role",
+        ),
+        CheckConstraint(
+            "input_type IN ('text', 'voice')",
+            name="ck_chat_messages_input_type",
+        ),
+        Index("ix_chat_messages_user_created_at", "user_id", "created_at"),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    user_id: Mapped[int] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), nullable=False
+    )
+    role: Mapped[str] = mapped_column(String(16), nullable=False)
+    content: Mapped[str] = mapped_column(Text, nullable=False)
+    input_type: Mapped[str] = mapped_column(
+        String(16), nullable=False, default="text"
+    )
+    language: Mapped[str | None] = mapped_column(String(16), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=lambda: datetime.now(timezone.utc)
+    )

@@ -218,6 +218,24 @@ Audio uploads are limited to 15 MB, 120 seconds, and WAV, MP3, M4A, OGG, FLAC, o
 
 Browser speech-recognition support and audio handling vary by browser. The uploaded-audio fallback uses the configured local Whisper model. Its model weights download on the first transcription and require network access once.
 
+## OpenAI chatbot
+
+The signed-in **AI assistant** page uses OpenAI's official Python SDK and Responses API. Chat answers are stored separately from machine-learning predictions in the `chat_messages` table.
+
+1. Create or copy an API key from the OpenAI API dashboard.
+2. Add the key only to the backend `.env` file:
+
+   ```dotenv
+   OPENAI_API_KEY=your-real-api-key
+   OPENAI_MODEL=gpt-4.1-mini
+   ```
+
+3. Restart FastAPI. Never place `OPENAI_API_KEY` in React code or `VITE_*` variables.
+4. Open `http://127.0.0.1:5173/app/chat`, select a language, and ask about crops, fertilizer, soil, irrigation, pests, weather, or crop management.
+5. Use the recording controls or upload an audio clip; the existing faster-whisper service transcribes voice questions before the chatbot request.
+
+The configurable `OPENAI_MODEL` defaults to `gpt-4.1-mini`. Chat history is user-scoped, and **Clear chat** deletes only the signed-in user's chat rows. API errors are shown in the chat interface. Chat responses are general guidance and not field diagnoses.
+
 ## 9. FastAPI backend
 
 The API provides registration/login, authenticated prediction, history, dashboard statistics, and health endpoints. Start it from the project root after migrating the database and training the model:

@@ -203,6 +203,41 @@ class ApiIntegrationTests(unittest.TestCase):
         self.assertEqual(dashboard.json()["voice_predictions"], 1)
         self.assertEqual(dashboard.json()["text_predictions"], 0)
 
+    def test_chat_history_message_and_clear_are_user_scoped(self) -> None:
+        token = self._register_and_get_token()
+        headers = {"Authorization": f"Bearer {token}"}
+
+        unauthenticated = self.client.get("/api/chat/history")
+        self.assertEqual(unauthenticated.status_code, 401)
+
+        with patch(
+            "backend.app.routes.chat.generate_chat_reply",
+            return_value="Yellow leaf spots can have several causes; check moisture and inspect leaves for fungal lesions.",
+        ) as generate:
+            response = self.client.post(
+                "/api/chat/message",
+                headers=headers,
+                json={
+                    "message": "What could cause yellow spots on tomato leaves?",
+                    "input_type": "text",
+                    "language": "en",
+                },
+            )
+        self.assertEqual(response.status_code, 200, response.text)
+        self.assertEqual(response.json()["role"], "assistant")
+        generate.assert_called_once()
+
+        history = self.client.get("/api/chat/history", headers=headers)
+        self.assertEqual(history.status_code, 200, history.text)
+        self.assertEqual(len(history.json()["items"]), 2)
+        self.assertEqual(history.json()["items"][0]["role"], "user")
+        self.assertEqual(history.json()["items"][1]["role"], "assistant")
+
+        cleared = self.client.delete("/api/chat/history", headers=headers)
+        self.assertEqual(cleared.status_code, 204)
+        empty = self.client.get("/api/chat/history", headers=headers)
+        self.assertEqual(empty.json()["items"], [])
+
     def test_audio_upload_requires_authentication_and_supported_extension(self) -> None:
         unauthenticated = self.client.post(
             "/api/voice/transcribe",

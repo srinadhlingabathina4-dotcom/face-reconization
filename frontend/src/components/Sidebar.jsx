@@ -4,6 +4,7 @@ import {
   BookOpenText,
   ClipboardList,
   Leaf,
+  MessageCircle,
   Mic,
   Sprout,
 } from "lucide-react";
@@ -13,6 +14,7 @@ const links = [
   { to: "/app", label: "Overview", icon: BarChart3, end: true },
   { to: "/app/predict", label: "Classify text", icon: Sprout },
   { to: "/app/voice", label: "Classify by voice", icon: Mic },
+  { to: "/app/chat", label: "AI assistant", icon: MessageCircle },
   { to: "/app/history", label: "Prediction history", icon: ClipboardList },
   { to: "/app/about", label: "About the model", icon: BookOpenText },
 ];

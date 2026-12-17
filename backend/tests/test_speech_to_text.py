@@ -9,6 +9,8 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
 
+from faster_whisper.audio import decode_audio
+
 from backend.app.speech.speech_to_text import (
     MAX_AUDIO_BYTES,
     validate_audio,
@@ -32,6 +34,11 @@ class SpeechToTextTests(unittest.TestCase):
         suffix = validate_audio(_wav_audio(), "question.wav", "audio/wav")
 
         self.assertEqual(suffix, ".wav")
+
+    def test_faster_whisper_decoder_accepts_supported_wav(self) -> None:
+        decoded = decode_audio(io.BytesIO(_wav_audio()))
+
+        self.assertGreater(decoded.size, 0)
 
     def test_validate_audio_rejects_bad_type_and_oversized_payload(self) -> None:
         with self.assertRaisesRegex(ValueError, "WAV, MP3"):

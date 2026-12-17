@@ -12,7 +12,7 @@ from sqlalchemy.orm import Session
 
 from backend.app.database import get_db_session
 from backend.app.ml.paths import MODEL_PATH
-from backend.app.routes import auth, dashboard, history, prediction, voice
+from backend.app.routes import auth, chat, dashboard, history, prediction, voice
 from backend.app.schemas import HealthResponse
 
 
@@ -33,7 +33,7 @@ app.add_middleware(
     CORSMiddleware,
     allow_origins=_frontend_origins(),
     allow_credentials=True,
-    allow_methods=["GET", "POST"],
+    allow_methods=["GET", "POST", "DELETE"],
     allow_headers=["Authorization", "Content-Type"],
 )
 app.include_router(auth.router)
@@ -41,6 +41,7 @@ app.include_router(prediction.router)
 app.include_router(voice.router)
 app.include_router(history.router)
 app.include_router(dashboard.router)
+app.include_router(chat.router)
 
 
 @app.get("/", tags=["health"])

@@ -126,3 +126,34 @@ class HealthResponse(BaseModel):
     status: str
     database: str
     model_loaded: bool
+
+
+class ChatRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    message: str = Field(min_length=1, max_length=4000)
+    input_type: Literal["text", "voice"] = "text"
+    language: Literal["auto", "en", "hi", "te"] = "auto"
+
+    @field_validator("message")
+    @classmethod
+    def normalize_message(cls, value: str) -> str:
+        normalized = value.strip()
+        if not normalized:
+            raise ValueError("Message must not be blank.")
+        return normalized
+
+
+class ChatMessageResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    role: Literal["user", "assistant"]
+    content: str
+    input_type: Literal["text", "voice"] = "text"
+    language: str | None = None
+    created_at: datetime
+
+
+class ChatHistoryResponse(BaseModel):
+    items: list[ChatMessageResponse]

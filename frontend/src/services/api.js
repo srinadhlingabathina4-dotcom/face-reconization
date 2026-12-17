@@ -52,6 +52,17 @@ export const predictionApi = {
   health: () => api.get("/health").then((response) => response.data),
 };
 
+export const chatApi = {
+  history: () => api.get("/chat/history").then((response) => response.data),
+  send: (message, inputType = "text", language = "auto") =>
+    api.post("/chat/message", {
+      message,
+      input_type: inputType,
+      language,
+    }).then((response) => response.data),
+  clear: () => api.delete("/chat/history").then(() => null),
+};
+
 export function getApiErrorMessage(error) {
   const detail = error.response?.data?.detail;
   if (typeof detail === "string") return detail;
